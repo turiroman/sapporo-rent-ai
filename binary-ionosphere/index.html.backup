@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>札幌市 賃料推定アプリ</title>
+    <meta name="description" content="札幌市の住宅特性を入力して、適正賃料を推定するアプリです">
+    <link rel="stylesheet" href="styles.css?v=42">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div id="app">
+        <!-- 背景画像 -->
+        <div class="background-image"></div>
+
+        <!-- ホーム画面 (New) -->
+        <section id="home" class="screen active">
+            <div class="home-content">
+                <div class="logo-large">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                </div>
+                <h1 class="app-title-large">SAPPORO<br>RENT AI</h1>
+                <div class="app-subtitle-container">
+                    <span class="app-subtitle-main">札幌の適正賃料を、AIが診断。</span>
+                    <span class="app-subtitle-sub">理想の暮らしを適正価格で。</span>
+                </div>
+
+                <button class="start-btn" onclick="showRentInputDialog()">START DIAGNOSIS</button>
+            </div>
+        </section>
+
+        <!-- 実家賃入力ダイアログ (New) -->
+        <div id="rentInputDialog" class="dialog-overlay">
+            <div class="dialog-content">
+                <h2 class="dialog-title">実際の家賃を入力</h2>
+                <p class="dialog-desc">比較対象となる物件の<br>募集家賃を入力してください。</p>
+                <div class="rent-input-wrapper">
+                    <input type="number" inputmode="decimal" id="actualRentInput" class="rent-input"
+                        placeholder="例: 7.5" enterkeyhint="next">
+                    <span class="rent-unit">万円</span>
+                </div>
+                <button class="dialog-btn" onclick="submitActualRent()">OK</button>
+            </div>
+        </div>
+
+        <!-- ステップ1: 場所入力 -->
+        <section id="step1" class="screen">
+            <div class="card">
+                <div class="card-header">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill"></div>
+                    </div>
+                    <div class="header-controls">
+                        <button class="back-btn" onclick="confirmBackToHome()">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M15 18l-6-6 6-6" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-scroll-content">
+
+
+                    <div class="address-input-section">
+                        <label class="input-label center-text">
+                            物件の住所を入力<span class="label-note">（番地なしでもOK）</span>
+                        </label>
+                        <div class="address-input-wrapper">
+                            <input type="text" id="addressInput" class="address-input" placeholder="例：札幌市中央区大通西1">
+                            <button type="button" id="calcDistanceBtn" class="address-submit-btn">入力</button>
+                        </div>
+                        <p id="addressMessage" class="address-message"></p>
+                    </div>
+
+                    <div class="ward-grid">
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="中央区">
+                            <span class="ward-label">中央区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="西区">
+                            <span class="ward-label">西区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="白石区">
+                            <span class="ward-label">白石区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="清田区">
+                            <span class="ward-label">清田区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="北区">
+                            <span class="ward-label">北区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="厚別区">
+                            <span class="ward-label">厚別区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="南区">
+                            <span class="ward-label">南区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="豊平区">
+                            <span class="ward-label">豊平区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="東区">
+                            <span class="ward-label">東区</span>
+                        </label>
+                        <label class="ward-option">
+                            <input type="radio" name="ward" value="手稲区">
+                            <span class="ward-label">手稲区</span>
+                        </label>
+                    </div>
+
+
+
+                    <div class="slider-section">
+                        <label class="slider-label">札幌駅までの直線距離</label>
+                        <div class="slider-container">
+                            <div class="slider-tooltip" id="distanceTooltip">0.0<span class="unit-small">Km</span></div>
+                            <input type="range" id="distance" class="slider" min="0" max="20" step="0.1" value="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="next-btn" onclick="goToStep(2)">次に進む</button>
+        </section>
+
+        <!-- ステップ2: 物件情報 -->
+        <section id="step2" class="screen">
+            <div class="card">
+                <div class="card-header">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill"></div>
+                    </div>
+                    <div class="header-controls">
+                        <button class="back-btn" onclick="goToStep(1)">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M15 18l-6-6 6-6" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-scroll-content">
+
+
+                    <div class="input-group">
+                        <label class="input-label">物件の間取り</label>
+
+                        <!-- 部屋数タブ -->
+                        <div class="tabs">
+                            <button type="button" class="tab-btn active" data-room-count="1">1部屋</button>
+                            <button type="button" class="tab-btn" data-room-count="2">2部屋</button>
+                            <button type="button" class="tab-btn" data-room-count="3">3部屋</button>
+                            <button type="button" class="tab-btn" data-room-count="4">4部屋</button>
+                        </div>
+
+                        <!-- 間取りボタンリスト（JSで切り替え） -->
+                        <div class="pill-grid-dynamic">
+                            <!-- 1部屋系 -->
+                            <button type="button" class="pill-btn" data-layout="1R" data-group="1">1R</button>
+                            <button type="button" class="pill-btn" data-layout="1K" data-group="1">1K</button>
+                            <button type="button" class="pill-btn" data-layout="1DK" data-group="1">1DK</button>
+                            <button type="button" class="pill-btn" data-layout="1LDK" data-group="1">1LDK</button>
+
+                            <!-- 2部屋系 -->
+                            <button type="button" class="pill-btn hidden" data-layout="2K" data-group="2">2K</button>
+                            <button type="button" class="pill-btn hidden" data-layout="2DK" data-group="2">2DK</button>
+                            <button type="button" class="pill-btn hidden" data-layout="2LDK"
+                                data-group="2">2LDK</button>
+
+                            <!-- 3部屋系 -->
+                            <button type="button" class="pill-btn hidden" data-layout="3K" data-group="3">3K</button>
+                            <button type="button" class="pill-btn hidden" data-layout="3DK" data-group="3">3DK</button>
+                            <button type="button" class="pill-btn hidden" data-layout="3LDK"
+                                data-group="3">3LDK</button>
+
+                            <!-- 4部屋系 -->
+                            <button type="button" class="pill-btn hidden" data-layout="4K" data-group="4">4K</button>
+                            <button type="button" class="pill-btn hidden" data-layout="4DK" data-group="4">4DK</button>
+                            <button type="button" class="pill-btn hidden" data-layout="4LDK"
+                                data-group="4">4LDK</button>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">物件の専有面積</label>
+                        <div class="slider-container">
+                            <div class="slider-tooltip" id="areaTooltip">0<span class="unit-small">m²</span></div>
+                            <input type="range" id="area" class="slider" min="0" max="150" step="1" value="0">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <div class="label-row">
+                            <label class="input-label">物件の築年数</label>
+                            <button type="button" id="newBuildBtn" class="new-build-btn">✨ 新築</button>
+                        </div>
+                        <div class="slider-container">
+                            <div class="slider-tooltip" id="ageTooltip">0<span class="unit-small">年</span></div>
+                            <input type="range" id="age" class="slider" min="0" max="50" step="1" value="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="next-btn" onclick="goToStep(3)">次に進む</button>
+        </section>
+
+        <!-- ステップ3: 詳細情報 -->
+        <section id="step3" class="screen">
+            <div class="card">
+                <div class="card-header">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill"></div>
+                    </div>
+                    <div class="header-controls">
+                        <button class="back-btn" onclick="goToStep(2)">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M15 18l-6-6 6-6" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-scroll-content">
+
+
+                    <div class="stepper-row">
+                        <div class="stepper-group">
+                            <div class="stepper-value">
+                                <span id="floorValue">4</span><span class="stepper-unit">階</span>
+                            </div>
+                            <div class="stepper-label">物件の所在階</div>
+                            <div class="stepper-controls">
+                                <button type="button" class="stepper-btn" onclick="adjustValue('floor', -1)">−</button>
+                                <button type="button" class="stepper-btn" onclick="adjustValue('floor', 1)">+</button>
+                            </div>
+                        </div>
+                        <div class="stepper-group">
+                            <div class="stepper-value">
+                                <span id="walkValue">5</span><span class="stepper-unit">分</span>
+                            </div>
+                            <div class="stepper-label">最寄り駅までの徒歩分</div>
+                            <div class="stepper-controls">
+                                <button type="button" class="stepper-btn" onclick="adjustValue('walk', -1)">−</button>
+                                <button type="button" class="stepper-btn" onclick="adjustValue('walk', 1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div class="toggle-group">
+                            <div class="toggle-options">
+                                <button type="button" class="toggle-btn" data-structure="木造">木造</button>
+                                <button type="button" class="toggle-btn active" data-structure="木造以外">木造以外</button>
+                            </div>
+                            <div class="toggle-label">物件の構造</div>
+                        </div>
+                        <div class="toggle-group">
+                            <div class="toggle-options">
+                                <button type="button" class="toggle-btn" data-type="アパート">アパート</button>
+                                <button type="button" class="toggle-btn active" data-type="マンション">マンション</button>
+                            </div>
+                            <div class="toggle-label">物件の種類</div>
+                        </div>
+                    </div>
+
+                    <div class="icon-grid-large">
+                        <!-- エレベータ -->
+                        <div class="icon-option" data-feature="elevator">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <path d="M16 7l-4-4-4 4"></path>
+                                    <path d="M12 3v18"></path>
+                                    <path d="M8 17l4 4 4-4"></path>
+                                </svg>
+                            </div>
+                            <span class="icon-label">エレベータ</span>
+                        </div>
+                        <!-- オートロック -->
+                        <div class="icon-option" data-feature="autoLock">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                            </div>
+                            <span class="icon-label">オートロック</span>
+                        </div>
+                        <!-- トイレ別 -->
+                        <!-- トイレ別 -->
+                        <div class="icon-option" data-feature="separateToilet">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="6" y="4" width="5" height="11" rx="1"></rect>
+                                    <rect x="11" y="11" width="9" height="2" rx="0.5"></rect>
+                                    <path d="M11 13h7c0 3.5-1.5 6-3.5 6s-3.5-2-3.5-5v-1z"></path>
+                                    <path d="M13 19c0 1 1 2 2 2h-4"></path>
+                                </svg>
+                            </div>
+                            <span class="icon-label">バス・トイレ別</span>
+                        </div>
+                        <!-- エアコン -->
+                        <!-- エアコン -->
+                        <div class="icon-option" data-feature="aircon">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="6" width="20" height="10" rx="2"></rect>
+                                    <path d="M6 16l-1 3"></path>
+                                    <path d="M12 16l-0.5 3"></path>
+                                    <path d="M18 16l0.5 3"></path>
+                                    <path d="M16 18l2 2"></path>
+                                    <path d="M11 18l1.5 2"></path>
+                                    <path d="M5 18l2 2"></path>
+                                </svg>
+                            </div>
+                            <span class="icon-label">エアコン</span>
+                        </div>
+                        <!-- 駐車場あり -->
+                        <div class="icon-option" data-feature="parking">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2">
+                                    </path>
+                                    <circle cx="7" cy="17" r="2"></circle>
+                                    <path d="M9 17h6"></path>
+                                    <circle cx="17" cy="17" r="2"></circle>
+                                </svg>
+                            </div>
+                            <span class="icon-label">駐車場あり</span>
+                        </div>
+                        <!-- ペット相談可 -->
+                        <div class="icon-option" data-feature="pet">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5">
+                                    </path>
+                                    <path
+                                        d="M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.96-1.45-2.344-2.5">
+                                    </path>
+                                    <path d="M8 14v.5"></path>
+                                    <path d="M16 14v.5"></path>
+                                    <path d="M11.25 16.25h1.5L12 17l-.75-.75Z"></path>
+                                    <path
+                                        d="M4.42 11.247A4.335 4.335 0 0 1 6.944 9h10.112a4.335 4.335 0 0 1 2.524 2.247C20.556 13.218 20 19 12 19c-8 0-8.556-5.782-7.58-7.753Z">
+                                    </path>
+                                </svg>
+                            </div>
+                            <span class="icon-label">ペット相談可</span>
+                        </div>
+                        <!-- 2口以上コンロ -->
+                        <!-- 2口以上コンロ -->
+                        <div class="icon-option" data-feature="stove">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                    <circle cx="8" cy="12" r="3"></circle>
+                                    <circle cx="16" cy="12" r="3"></circle>
+                                    <path d="M8 10v4"></path>
+                                    <path d="M6 12h4"></path>
+                                    <path d="M16 10v4"></path>
+                                    <path d="M14 12h4"></path>
+                                </svg>
+                            </div>
+                            <span class="icon-label">2口以上コンロ</span>
+                        </div>
+                        <!-- 無料Wi-Fi -->
+                        <div class="icon-option" data-feature="wifi">
+                            <div class="icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                    <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                                </svg>
+                            </div>
+                            <span class="icon-label">無料Wi-Fi</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="next-btn primary" onclick="submitForm()">推定する</button>
+
+        </section>
+
+        <!-- ローディング画面 -->
+        <section id="loading" class="screen">
+            <div class="card loading-card" style="--progress: 66%;">
+                <div class="card-header">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill"></div>
+                    </div>
+                    <div class="header-controls" style="height: 20px;"></div>
+                </div>
+                <div class="card-scroll-content"
+                    style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <div class="spinner"></div>
+                    <p class="loading-text">推定中...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 結果画面 -->
+        <section id="result" class="screen">
+            <div class="card result-card" style="--progress: 0%;">
+                <div class="card-header">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill"></div>
+                    </div>
+                    <div class="header-controls" style="height: 20px;"></div>
+                </div>
+                <div class="card-scroll-content result-content">
+                    <h2 class="result-title">この物件の適正家賃は...</h2>
+                    <div class="result-amount">
+                        <span id="resultValue">---</span><span class="result-unit">円</span>
+                    </div>
+
+                    <!-- 診断結果エリア (New) -->
+                    <div id="judgmentArea" class="judgment-area" style="display: none;">
+                        <div class="judgment-badge" id="judgmentBadge">---</div>
+                        <p class="judgment-desc" id="judgmentDesc">---</p>
+                        <div class="actual-rent-display">
+                            実際の家賃: <span id="displayActualRent">---</span> 円
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <button class="next-btn" onclick="resetForm()">トップに戻る</button>
+        </section>
+
+        <!-- エラー画面 -->
+        <section id="error" class="screen">
+            <div class="card error-card">
+                <div class="error-icon">⚠️</div>
+                <h2 class="error-title">エラーが発生しました</h2>
+                <p id="errorMessage" class="error-message">通信エラーが発生しました。ネットワーク接続を確認してください。</p>
+            </div>
+            <button class="next-btn" onclick="goToStep(3)">もう一度試す</button>
+        </section>
+
+        <!-- 補足画面（このアプリについて） -->
+        <section id="about" class="screen">
+            <div class="card about-card">
+                <h1 class="screen-title">このアプリについて</h1>
+                <div class="about-content">
+                    <p><strong>札幌市 賃料推定アプリ</strong></p>
+                    <p>このアプリは、札幌市内の住宅特性を入力することで、機械学習モデルを用いて適正賃料を推定します。</p>
+
+                    <h3>使い方</h3>
+                    <ol>
+                        <li>物件の場所（区）と札幌駅までの距離を入力</li>
+                        <li>間取り・専有面積・築年数を入力</li>
+                        <li>階数・徒歩分・構造などを入力</li>
+                        <li>「推定する」ボタンで結果を確認</li>
+                    </ol>
+
+                    <h3>注意事項</h3>
+                    <ul>
+                        <li>推定結果は参考値です</li>
+                        <li>実際の賃料は条件により異なります</li>
+                        <li>発表会デモ用アプリです</li>
+                    </ul>
+                </div>
+            </div>
+            <button class="next-btn" onclick="goToStep(1)">入力画面へ</button>
+        </section>
+        <!-- カスタムダイアログ -->
+        <div id="customDialog" class="dialog-overlay">
+            <div class="dialog-content">
+                <div class="dialog-icon-wrapper">
+                    <svg viewBox="0 0 24 24" fill="none" class="dialog-icon-svg" stroke="currentColor" stroke-width="3"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+                <p id="dialogMessage" class="dialog-message"></p>
+                <button type="button" class="dialog-btn" onclick="closeDialog()">OK</button>
+            </div>
+        </div>
+
+        <!-- 戻る確認ダイアログ (New) -->
+        <div id="confirmDialog" class="dialog-overlay">
+            <div class="dialog-content small-dialog">
+                <p class="dialog-message small-text">トップ画面に戻りますか？<br><span class="note">入力内容はリセットされます</span></p>
+                <div class="dialog-buttons">
+                    <button type="button" class="dialog-btn secondary" onclick="closeConfirmDialog()">キャンセル</button>
+                    <button type="button" class="dialog-btn" onclick="resetForm()">戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- アプリケーションロジック -->
+        <script src="app.js"></script>
+</body>
+
+</html>
